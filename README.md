@@ -173,6 +173,46 @@ approval → live**, **request changes → edit → re-approval**, and **commiss
 with photo + sketch → quote → deposit**. First run:
 `npx playwright install chromium`.
 
+### REST API for tests
+
+A small JSON API for API tests (Playwright `request`, Postman). Every route uses
+the **caller's token with the anon key**, so the database's Row Level Security
+decides access. The service role key is never used. Send the token as
+`Authorization: Bearer <accessToken>`.
+
+| Method | Path | Auth | Success | Errors |
+| --- | --- | --- | --- | --- |
+| GET | `/api/health` | – | 200 `{ ok, supabase }` | – |
+| POST | `/api/auth/login` | – | 200 `{ accessToken, expiresIn, userId, email }` | 400, 401 |
+| GET | `/api/listings?limit=&search=&category=` | – | 200 approved listings | – |
+| GET | `/api/listings?mine=true` | token | 200 own listings (any status) | 401 |
+| POST | `/api/listings` | token (seller) | 201 draft listing | 400, 401, 403 |
+| GET | `/api/listings/:id` | optional | 200 listing | 404 |
+| PATCH | `/api/listings/:id` | token (owner) | 200 listing | 400, 401, 403, 404, 409 (not draft) |
+| DELETE | `/api/listings/:id` | token (owner or admin) | 204 | 401, 403, 404, 409 (owner: any status except sold; admin: any, logged in audit_log) |
+| POST | `/api/listings/:id/submit` | token (owner) | 200 listing, draft → pending | 401, 403, 404, 409 (not draft) |
+| POST | `/api/admin/listings/:id/review` | token (admin) | 200 listing + audit_log row | 400, 401, 403 (not admin), 404, 409 (not pending) |
+| GET | `/api/listings/:id/reviews` | – | 200 reviews | 404 |
+| POST | `/api/listings/:id/reviews` | token | 201 review | 400, 401, 403 (no paid order), 404, 409 (already reviewed) |
+| GET | `/api/wishlist` | token | 200 `[{ listingId, addedAt, listing }]` | 401 |
+| POST | `/api/wishlist` | token | 201 `{ listingId, addedAt }` | 400, 401, 404, 409 (already there) |
+| DELETE | `/api/wishlist/:listingId` | token | 204 | 401, 404 |
+| POST | `/api/orders` | token | 201 order (status `placed`, provider `demo`) | 400 (not approved, stock, shipping), 401 |
+| GET | `/api/orders` | token | 200 my orders as buyer | 401 |
+| GET | `/api/orders/:id` | token (buyer, seller, admin) | 200 order | 401, 404 |
+| POST | `/api/orders/:id/cancel` | token (buyer) | 200 order, now `cancelled` | 401, 403, 404, 409 (not placed) |
+| POST | `/api/commissions` | token | 201 commission (status `submitted`) | 400, 401 |
+| GET | `/api/commissions` | token | 200 my commissions | 401 |
+| GET | `/api/commissions/:id` | token (buyer, artist, admin) | 200 commission | 401, 404 |
+
+- Errors are always `{ "error": "...", "details"?: ... }`. With no Supabase keys (demo mode) the API routes return **503**, except `/api/health`.
+- Responses use camelCase (`priceInr`); the DB uses snake_case (`price_inr`). The mapping lives in `toApiListing` in `src/lib/supabase/route-client.ts`.
+- `limit` defaults to 20, max 100. A malformed `:id` is 404.
+- **Orders:** the server reads prices and shipping rates from `listings` and computes subtotal and total itself. Any `price`, `total` or `status` the client sends is dropped by zod.
+- Orders, commissions and reviews reuse the app's mappers (`mapOrder`, `mapCommission`, `mapReview` in `src/lib/supabase/mappers.ts`).
+- Test account: create it in Supabase Auth, then run `supabase/test-user-setup.sql` to make it a seller.
+- Postman: `postman/Art-Studio-APIs.postman_collection.json` (folders *Health*, *Auth*, *Listings*, *Admin*, *Wishlist*, *Orders*, *Commissions*). Put an admin account's token in `{{adminToken}}` for the admin request. Fill `testEmail` / `testPassword` in your own Postman environment. **Login** stores the token in `{{token}}`, and **Create Listing** stores the new id in `{{listingId}}`.
+
 ---
 
 ## 🗂 Project structure

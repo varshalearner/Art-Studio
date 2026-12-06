@@ -403,7 +403,7 @@ create policy "listings seller update" on public.listings for update
 
 drop policy if exists "listings admin delete" on public.listings;
 create policy "listings admin delete" on public.listings for delete
-  using (public.is_admin() or (seller_id = auth.uid() and status in ('draft','rejected')));
+  using (public.is_admin() or (seller_id = auth.uid() and status <> 'sold'));
 
 -- extra guard: a seller cannot transition a listing INTO 'approved'
 create or replace function public.protect_listing_approval()
