@@ -96,6 +96,27 @@ async function updateStatus(
   return mapOrder(data);
 }
 
+/** Buyer cancels an order that is still 'placed' (not paid yet). */
+export async function cancel(id: string, buyerId: string): Promise<Order> {
+  const current = await getById(id);
+  if (!current) throw new Error("Order not found");
+  if (current.buyerId !== buyerId) throw new Error("Only the buyer can cancel this order");
+  if (current.status !== "placed") throw new Error("Only orders that are not paid yet can be cancelled");
+  const { data, error } = await getSupabase()
+    .from("orders")
+    .update({
+      status: "cancelled",
+      timeline: [...current.timeline, { status: "cancelled", at: nowIso(), by: buyerId, note: "Cancelled by buyer" }],
+    })
+    .eq("id", id)
+    .eq("status", "placed") // only if nobody changed it since we read it
+    .select()
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Only orders that are not paid yet can be cancelled");
+  return mapOrder(data);
+}
+
 export async function markShipped(id: string, trackingNumber: string): Promise<Order> {
   const order = await updateStatus(
     id,

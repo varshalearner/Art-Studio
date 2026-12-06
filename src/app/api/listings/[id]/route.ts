@@ -119,12 +119,18 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (!current) return notFound();
 
   // Who may delete:
-  // - the owner: any of their listings except sold ones (sold art belongs to an order)
-  // - an admin: any listing, and it is written to audit_log
+  // - nobody, if the listing is part of an order (placed/paid/shipped/delivered)
+  // - the owner: any of their listings except sold ones
+  // - an admin: any listing without orders, and it is written to audit_log
   const isOwner = current.seller_id === auth.user.id;
   const profile = isOwner ? null : await getProfile(db, auth.user.id);
   const isAdmin = profile?.role === "admin";
   if (!isOwner && !isAdmin) return jsonError(403, "Not your listing");
+
+  // Same check the RLS delete policy uses, called first to give a clear message.
+  const { data: hasOrders, error: ordersError } = await db.rpc("listing_has_orders", { p_listing_id: id });
+  if (ordersError) return jsonError(500, "Could not check orders", ordersError.message);
+  if (hasOrders) return jsonError(409, "This artwork is part of an order, so it can't be deleted. Pause it instead.");
 
   // RLS does not raise an error for a refused delete; it just deletes 0 rows.
   // Asking for the deleted ids back lets us see that and answer 409.

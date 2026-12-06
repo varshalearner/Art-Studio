@@ -1,9 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { Download, Truck } from "lucide-react";
-import { getOrderById } from "@/services/orders";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Download, Loader2, Truck, XCircle } from "lucide-react";
+import { cancelOrder, getOrderById } from "@/services/orders";
+import { useAuth } from "@/components/auth-context";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useCurrency } from "@/components/currency-context";
 import { AccountShell } from "@/components/account/account-shell";
 import { StatusBadge } from "@/components/status-badge";
@@ -18,6 +29,28 @@ export function OrderDetail({ orderId }: { orderId: string }) {
     queryKey: ["order", orderId],
     queryFn: () => getOrderById(orderId),
   });
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  // Only the buyer, and only before payment (same rule as POST /api/orders/:id/cancel).
+  const canCancel = !!order && !!user && order.buyerId === user.id && order.status === "placed";
+
+  async function doCancel() {
+    if (!user) return;
+    setCancelling(true);
+    try {
+      await cancelOrder(orderId, user.id);
+      toast.success("Order cancelled");
+      setConfirmCancel(false);
+      queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not cancel order");
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   return (
     <AccountShell title={`Order ${orderId}`}>
@@ -87,6 +120,12 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               </Card>
             )}
 
+            {canCancel && (
+              <Button variant="outline" onClick={() => setConfirmCancel(true)} data-testid="cancel-order">
+                <XCircle className="h-4 w-4" /> Cancel order
+              </Button>
+            )}
+
             <p className="text-xs text-muted-foreground">
               Something wrong? <Link className="text-primary underline" href="/contact">Contact the studio</Link>.
             </p>
@@ -100,6 +139,24 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           </Card>
         </div>
       )}
+      <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+        <DialogContent data-testid="cancel-order-dialog">
+          <DialogHeader>
+            <DialogTitle>Cancel this order?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            The order hasn't been paid yet, so nothing will be charged. This can't be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmCancel(false)} data-testid="cancel-order-keep">
+              Keep order
+            </Button>
+            <Button variant="destructive" onClick={doCancel} disabled={cancelling} data-testid="cancel-order-confirm">
+              {cancelling && <Loader2 className="h-4 w-4 animate-spin" />} Cancel order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AccountShell>
   );
 }

@@ -189,7 +189,7 @@ decides access. The service role key is never used. Send the token as
 | POST | `/api/listings` | token (seller) | 201 draft listing | 400, 401, 403 |
 | GET | `/api/listings/:id` | optional | 200 listing | 404 |
 | PATCH | `/api/listings/:id` | token (owner) | 200 listing | 400, 401, 403, 404, 409 (not draft) |
-| DELETE | `/api/listings/:id` | token (owner or admin) | 204 | 401, 403, 404, 409 (owner: any status except sold; admin: any, logged in audit_log) |
+| DELETE | `/api/listings/:id` | token (owner or admin) | 204 | 401, 403, 404, 409 (listing is in an order, or owner deleting a sold one; admin deletes are logged in audit_log) |
 | POST | `/api/listings/:id/submit` | token (owner) | 200 listing, draft → pending | 401, 403, 404, 409 (not draft) |
 | POST | `/api/admin/listings/:id/review` | token (admin) | 200 listing + audit_log row | 400, 401, 403 (not admin), 404, 409 (not pending) |
 | GET | `/api/listings/:id/reviews` | – | 200 reviews | 404 |

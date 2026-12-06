@@ -98,6 +98,20 @@ export async function getById(id: string): Promise<Order | null> {
   return findById<Order>("orders", id) ?? null;
 }
 
+/** Buyer cancels an order that is still 'placed' (not paid yet). */
+export async function cancel(id: string, buyerId: string): Promise<Order> {
+  const current = findById<Order>("orders", id);
+  if (!current) throw new Error("Order not found");
+  if (current.buyerId !== buyerId) throw new Error("Only the buyer can cancel this order");
+  if (current.status !== "placed") throw new Error("Only orders that are not paid yet can be cancelled");
+  const order = updateById<Order>("orders", id, (o) => ({
+    ...o,
+    status: "cancelled",
+    timeline: [...o.timeline, { status: "cancelled", at: nowIso(), by: buyerId, note: "Cancelled by buyer" }],
+  }));
+  return order!;
+}
+
 export async function markShipped(id: string, trackingNumber: string): Promise<Order> {
   const order = updateById<Order>("orders", id, (o) => ({
     ...o,

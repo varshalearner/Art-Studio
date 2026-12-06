@@ -401,9 +401,24 @@ create policy "listings seller update" on public.listings for update
     )
   );
 
+-- A listing that is part of an order (not cancelled/refunded) can never be deleted.
+-- true when any order that is not cancelled/refunded contains this listing.
+-- security definer: it must see ALL orders, not just the caller's.
+create or replace function public.listing_has_orders(p_listing_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1
+    from public.orders o, jsonb_array_elements(o.items) item
+    where item->>'listingId' = p_listing_id::text
+      and o.status not in ('cancelled', 'refunded')
+  );
+$$;
 drop policy if exists "listings admin delete" on public.listings;
 create policy "listings admin delete" on public.listings for delete
-  using (public.is_admin() or (seller_id = auth.uid() and status <> 'sold'));
+  using (
+    not public.listing_has_orders(id)
+    and (public.is_admin() or (seller_id = auth.uid() and status <> 'sold'))
+  );
 
 -- extra guard: a seller cannot transition a listing INTO 'approved'
 create or replace function public.protect_listing_approval()

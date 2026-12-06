@@ -1,4 +1,4 @@
-import type { Listing, ListingEdit, User } from "@/types";
+import type { Listing, ListingEdit, Order, User } from "@/types";
 import {
   findById,
   getAll,
@@ -188,6 +188,10 @@ export async function remove(id: string): Promise<void> {
   if (l.status === "sold") {
     throw new Error("Sold listings can't be deleted");
   }
+  const inOrder = getAll<Order>("orders").some(
+    (o) => !["cancelled", "refunded"].includes(o.status) && o.items.some((i) => i.listingId === id)
+  );
+  if (inOrder) throw new Error("This artwork is part of an order, so it can't be deleted. Pause it instead.");
   removeById("listings", id);
 }
 

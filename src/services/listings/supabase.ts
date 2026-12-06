@@ -163,8 +163,14 @@ async function setStatus(id: string, status: Listing["status"], note?: string): 
   return mapListing(data);
 }
 
-/** Owner: any own listing except sold. Admin: any. RLS enforces this; 0 rows deleted = refused. */
+/** Never when the listing is in an order. Owner: any own listing except sold. Admin: any. RLS enforces this; 0 rows deleted = refused. */
 export async function remove(id: string): Promise<void> {
+  const { data: hasOrders, error: ordersError } = await getSupabase().rpc("listing_has_orders", {
+    p_listing_id: id,
+  });
+  if (ordersError) throw ordersError;
+  if (hasOrders) throw new Error("This artwork is part of an order, so it can't be deleted. Pause it instead.");
+
   const { data, error } = await getSupabase().from("listings").delete().eq("id", id).select("id");
   if (error) throw error;
   if (!data || data.length === 0) {

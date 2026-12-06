@@ -99,6 +99,12 @@ export function SellDashboard() {
     queryFn: () => listMySales(sellerId!),
     enabled: !!sellerId && isSeller,
   });
+  // Listings that are part of an active order can't be deleted (no trash icon).
+  const listingsWithOrders = new Set(
+    sales
+      .filter((o) => o.status !== "cancelled" && o.status !== "refunded")
+      .flatMap((o) => o.items.map((i) => i.listingId))
+  );
   const { data: commissions = [] } = useQuery({
     queryKey: ["artist-commissions", sellerId],
     queryFn: () => listArtistCommissions(sellerId!),
@@ -283,7 +289,7 @@ export function SellDashboard() {
                             <Play className="h-3.5 w-3.5" />
                           </Button>
                         )}
-                        {l.status !== "sold" && (
+                        {l.status !== "sold" && !listingsWithOrders.has(l.id) && (
                           <Button
                             size="sm"
                             variant="ghost"

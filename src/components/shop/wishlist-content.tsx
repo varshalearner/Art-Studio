@@ -42,7 +42,7 @@ export function WishlistContent() {
   }
 
   return (
-    <div className="container py-10">
+    <div className="container py-10" data-testid="wishlist-page">
       <h1 className="doodle-underline text-3xl font-bold">Your Wishlist</h1>
       {isLoading ? (
         <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-4">
@@ -51,6 +51,7 @@ export function WishlistContent() {
           ))}
         </div>
       ) : ids.length === 0 ? (
+        <div data-testid="wishlist-empty">
         <EmptyState
           className="mt-10"
           icon={<Heart className="h-8 w-8 text-terracotta" />}
@@ -58,8 +59,9 @@ export function WishlistContent() {
           text="Tap the heart on any artwork and it will wait for you here."
           action={<Button asChild><Link href="/shop">Browse the gallery</Link></Button>}
         />
+        </div>
       ) : (
-        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+        <div data-testid="wishlist-grid" className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
           {(listings ?? []).map((l, i) => (
             <ArtworkCard
               key={l.id}

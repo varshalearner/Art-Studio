@@ -254,23 +254,23 @@ export function ListingForm({ listingId }: { listingId?: string }) {
           </div>
           <div>
             <Label htmlFor="l-category">Category</Label>
-            <Select id="l-category" className="mt-1" value={category} onChange={(e) => setCategory(e.target.value as ArtCategory)}>
+            <Select id="l-category" data-testid="listing-category" className="mt-1" value={category} onChange={(e) => setCategory(e.target.value as ArtCategory)}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace("_", " ")}</option>)}
             </Select>
           </div>
           <div>
             <Label htmlFor="l-medium">Medium</Label>
-            <Select id="l-medium" className="mt-1" value={medium} onChange={(e) => setMedium(e.target.value as ArtMedium)}>
+            <Select id="l-medium" data-testid="listing-medium" className="mt-1" value={medium} onChange={(e) => setMedium(e.target.value as ArtMedium)}>
               {MEDIUMS.map((m) => <option key={m} value={m}>{m.replace("_", " ")}</option>)}
             </Select>
           </div>
           <div>
             <Label htmlFor="l-width">Width (cm)</Label>
-            <Input id="l-width" type="number" min={1} className="mt-1" value={widthCm} onChange={(e) => setWidthCm(Number(e.target.value))} />
+            <Input id="l-width" data-testid="listing-width" type="number" min={1} className="mt-1" value={widthCm} onChange={(e) => setWidthCm(Number(e.target.value))} />
           </div>
           <div>
             <Label htmlFor="l-height">Height (cm)</Label>
-            <Input id="l-height" type="number" min={1} className="mt-1" value={heightCm} onChange={(e) => setHeightCm(Number(e.target.value))} />
+            <Input id="l-height" data-testid="listing-height" type="number" min={1} className="mt-1" value={heightCm} onChange={(e) => setHeightCm(Number(e.target.value))} />
           </div>
           <div>
             <Label htmlFor="l-price">Price (INR base)</Label>
@@ -279,7 +279,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
           </div>
           <div>
             <Label htmlFor="l-kind">Type</Label>
-            <Select id="l-kind" className="mt-1" value={kind} onChange={(e) => setKind(e.target.value as "physical" | "digital")}>
+            <Select id="l-kind" data-testid="listing-kind" className="mt-1" value={kind} onChange={(e) => setKind(e.target.value as "physical" | "digital")}>
               <option value="physical">Physical — shipped artwork</option>
               <option value="digital">Digital — instant download</option>
             </Select>
@@ -287,7 +287,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
           {kind === "physical" && (
             <div>
               <Label htmlFor="l-stock">Stock / editions</Label>
-              <Input id="l-stock" type="number" min={1} className="mt-1" value={stock} onChange={(e) => setStock(Number(e.target.value))} />
+              <Input id="l-stock" data-testid="listing-stock" type="number" min={1} className="mt-1" value={stock} onChange={(e) => setStock(Number(e.target.value))} />
             </div>
           )}
         </CardContent>
@@ -309,6 +309,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
                     role="checkbox"
                     aria-checked={active}
                     aria-label={region.label}
+                    data-testid={`ship-${region.value}`}
                     onClick={() => toggleRegion(region.value)}
                     className={cn(
                       "flex h-5 w-5 items-center justify-center rounded border-2",
@@ -323,6 +324,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
                     min={0}
                     className="w-32"
                     aria-label={`${region.label} shipping rate`}
+                    data-testid={`ship-rate-${region.value}`}
                     value={rates[region.value] ?? 0}
                     disabled={!active}
                     onChange={(e) =>
@@ -343,11 +345,11 @@ export function ListingForm({ listingId }: { listingId?: string }) {
           {listingId ? "Save changes" : "Submit for review"}
         </Button>
         {!listingId && (
-          <Button size="lg" variant="outline" onClick={() => save(true)} disabled={busy}>
+          <Button size="lg" variant="outline" onClick={() => save(true)} disabled={busy} data-testid="listing-save-draft">
             Save as draft
           </Button>
         )}
-        <Button size="lg" variant="ghost" onClick={() => router.push("/sell")}>Cancel</Button>
+        <Button size="lg" variant="ghost" onClick={() => router.push("/sell")} data-testid="listing-cancel">Cancel</Button>
       </div>
     </div>
   );
