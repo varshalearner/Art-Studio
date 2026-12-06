@@ -228,6 +228,12 @@ export function ChatThread({ threadId }: { threadId: string }) {
         const rest = old.filter((m) => m.id !== tempId && m.id !== saved.id);
         return [...rest, saved];
       });
+      if (reply && !saved.replyToId) {
+        // the message went out, but the database can't store reply links yet
+        toast.warning(
+          "Sent, but without the reply quote. Run supabase/migrations/chat-reactions.sql in Supabase to enable replies."
+        );
+      }
     } catch (err) {
       queryClient.setQueryData<ChatMessage[]>(messagesKey, (old = []) =>
         old.filter((m) => m.id !== tempId)
