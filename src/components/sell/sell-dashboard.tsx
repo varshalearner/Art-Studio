@@ -19,13 +19,15 @@ import {
   Play,
   Plus,
   Send,
+  Trash2,
   Truck,
 } from "lucide-react";
-import type { Commission } from "@/types";
+import type { Commission, Listing } from "@/types";
 import {
   listMyListings,
   pauseListing,
   resumeListing,
+  deleteListing,
   submitListingForReview,
   getSellerEarnings,
   subscribeMyListings,
@@ -72,6 +74,8 @@ export function SellDashboard() {
   const locale = useLocale();
 
   const [expandedListing, setExpandedListing] = useState<string | null>(null);
+  const [deleteFor, setDeleteFor] = useState<Listing | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [quoteFor, setQuoteFor] = useState<Commission | null>(null);
   const [quoteAmount, setQuoteAmount] = useState(10000);
   const [quoteNote, setQuoteNote] = useState("");
@@ -277,6 +281,17 @@ export function SellDashboard() {
                             }}
                           >
                             <Play className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                        {l.status !== "sold" && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Delete listing"
+                            onClick={() => setDeleteFor(l)}
+                            data-testid={`delete-${l.slug}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         )}
                         <Button
@@ -514,6 +529,44 @@ export function SellDashboard() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* delete listing dialog */}
+      <Dialog open={!!deleteFor} onOpenChange={(o) => !o && setDeleteFor(null)}>
+        <DialogContent data-testid="delete-dialog">
+          <DialogHeader>
+            <DialogTitle>Delete this listing?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            “{deleteFor?.title}” will be removed for good. This can't be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteFor(null)} data-testid="delete-cancel">
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleting}
+              data-testid="delete-confirm"
+              onClick={async () => {
+                if (!deleteFor) return;
+                setDeleting(true);
+                try {
+                  await deleteListing(deleteFor.id);
+                  toast.success("Listing deleted");
+                  setDeleteFor(null);
+                  invalidate("my-listings");
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Could not delete listing");
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              {deleting && <Loader2 className="h-4 w-4 animate-spin" />} Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* quote dialog */}
       <Dialog open={!!quoteFor} onOpenChange={(o) => !o && setQuoteFor(null)}>

@@ -163,6 +163,15 @@ async function setStatus(id: string, status: Listing["status"], note?: string): 
   return mapListing(data);
 }
 
+/** Owner: any own listing except sold. Admin: any. RLS enforces this; 0 rows deleted = refused. */
+export async function remove(id: string): Promise<void> {
+  const { data, error } = await getSupabase().from("listings").delete().eq("id", id).select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("Sold listings can't be deleted");
+  }
+}
+
 export async function pause(id: string): Promise<Listing> {
   return setStatus(id, "paused");
 }

@@ -3,6 +3,7 @@ import {
   findById,
   getAll,
   insert,
+  removeById,
   subscribe,
   updateById,
 } from "@/lib/local/db";
@@ -178,6 +179,16 @@ export async function update(
 
   // drafts / changes_requested edits go back to pending on explicit submit
   return updated;
+}
+
+/** Owner: any own listing except sold (same rule as the live DB). */
+export async function remove(id: string): Promise<void> {
+  const l = findById<Listing>("listings", id);
+  if (!l) throw new Error("Listing not found");
+  if (l.status === "sold") {
+    throw new Error("Sold listings can't be deleted");
+  }
+  removeById("listings", id);
 }
 
 export async function pause(id: string): Promise<Listing> {
